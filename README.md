@@ -6,11 +6,11 @@
 
 <h1 align="center">🚀 Auto Mailer v2</h1>
 <p align="center">
-  <strong>A highly intelligent, autonomous, and LLM-agnostic cold email orchestration engine.</strong>
+  <strong>A Python script for generating and optionally sending job-application emails with an LLM.</strong>
 </p>
 
 <p align="center">
-  Designed specifically for engineers, founders, and recruiters who need to scale hyper-personalized outreach. Auto Mailer fuses your local resume data with live web-scraped company context to generate, gate, and deliver bespoke emails without triggering spam filters.
+  Auto Mailer combines a local candidate profile and resume with company context to draft emails, apply configurable checks, and send through SMTP when enabled. It cannot guarantee inbox placement or prevent spam filtering; delivery depends on the recipient system, sender reputation, and provider rules.
 </p>
 
 ---
@@ -40,9 +40,9 @@ graph TD
 
 | Component | Legacy Code (v1.0) | Upgraded Code (v2.0) | Rationale |
 | :--- | :--- | :--- | :--- |
-| **Multi-Key Failover** | Single API Key (Hard crash on 429) | Multi-Key Pool (`LLM_API_KEY=k1,k2,k3`) with automatic quarantine | 100% uninterrupted generation across provider rate limits |
+| **Multi-Key Failover** | Single API Key (Hard crash on 429) | Multi-Key Pool (`LLM_API_KEY=k1,k2,k3`) with automatic quarantine | Attempts key rotation and model fallback when configured; exhausted providers can still fail generation |
 | **Token Budget** | `GEN_MAX_TOKENS = 420` | `GEN_MAX_TOKENS = 1500` | Fixes mid-generation truncation crash |
-| **Subject Lines** | Hardcoded static / generic strings | Curated human-written Systems & ML preset subjects | High open rates, zero hackathon spam triggers |
+| **Subject Lines** | Hardcoded static / generic strings | Curated human-written Systems & ML preset subjects | Open rates and spam-filter outcomes are not measured |
 | **Outreach Tone** | Generic buzzwords, brief call asks | Vision appreciation, deep technical pitch, direct ask | Authentic, human-written tone; no forced demo requests |
 | **CSV Columns** | `Company, Email, Tag, Region, Note` | `Company, Name, Email` | Simplifies pipeline setup |
 | **Project Routing** | Direct CSV tag mapping | Dynamic keyword-based context matching | Preserves project targeting without manual tags |
@@ -115,9 +115,9 @@ Ensure the following files are populated in the root directory:
 ## 🚀 Core Features User Guide
 
 ### 🔑 1. Multi-API Key Failover Engine
-Never get blocked by LLM rate limits or billing interruptions again:
+Configured keys and fallback models can reduce some provider interruptions, but rate limits, billing, and provider outages can still stop generation:
 * **Multi-Key Pool**: Provide multiple API keys for the same provider via `LLM_API_KEY=key1,key2,key3` or numbered variables (`LLM_API_KEY`, `LLM_2_API_KEY`, `LLM_3_API_KEY`).
-* **In-Flight 429 Failover**: When a key hits `429 Too Many Requests`, it is quarantined for `LLM_QUARANTINE_S` (10 minutes) and generation immediately fails over to the next key without failing the draft.
+* **In-Flight 429 Failover**: When a key hits `429 Too Many Requests`, it is quarantined for `LLM_QUARANTINE_S` (10 minutes) and generation attempts another configured key; if no key is available, draft generation can fail.
 * **Auth & Quota Protection**: If a key hits `401 Unauthorized` or quota exhaustion, it is automatically disabled for the run and generation continues with the remaining keys.
 
 ---
